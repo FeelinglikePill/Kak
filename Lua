@@ -605,3 +605,93 @@ RunService.RenderStepped:Connect(function()
         end
     end
 end)
+
+------------------------------------------------
+-- ESP ITEM (Backpack Players)
+------------------------------------------------
+
+local ESP_Item = false
+local ItemLabels = {}
+
+ESPTab:Toggle({
+    Title = "ESP Item",
+    Description = "Show items under players",
+    Default = false,
+    Callback = function(v)
+        ESP_Item = v
+
+        if not v then
+            for _, gui in pairs(ItemLabels) do
+                gui:Destroy()
+            end
+            table.clear(ItemLabels)
+        end
+    end
+})
+
+------------------------------------------------
+-- Create / Update Item ESP
+------------------------------------------------
+RunService.RenderStepped:Connect(function()
+    if not ESP_Item then return end
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer
+        and plr.Character
+        and plr.Character:FindFirstChild("HumanoidRootPart") then
+
+            local hrp = plr.Character.HumanoidRootPart
+
+            -- สร้าง BillboardGui ถ้ายังไม่มี
+            if not ItemLabels[plr] then
+                local bb = Instance.new("BillboardGui")
+                bb.Name = "ESP_Item"
+                bb.Size = UDim2.new(0, 200, 0, 20)
+                bb.StudsOffset = Vector3.new(0, -3.5, 0) -- ใต้เท้า
+                bb.AlwaysOnTop = true
+
+                local txt = Instance.new("TextLabel")
+                txt.Size = UDim2.fromScale(1,1)
+                txt.BackgroundTransparency = 1
+                txt.TextColor3 = Color3.fromRGB(255,255,255)
+                txt.TextStrokeTransparency = 0
+                txt.Font = Enum.Font.SourceSansBold
+                txt.TextSize = 14
+                txt.TextWrapped = true
+                txt.Text = ""
+                txt.Parent = bb
+
+                bb.Adornee = hrp
+                bb.Parent = game:GetService("CoreGui")
+
+                ItemLabels[plr] = bb
+            end
+
+            -- ดึงของจาก Backpack
+            local items = {}
+            for _, tool in ipairs(plr.Backpack:GetChildren()) do
+                if tool:IsA("Tool") then
+                    table.insert(items, tool.Name)
+                end
+            end
+
+            -- ถ้าไม่มีของ
+            local textLabel = ItemLabels[plr]:FindFirstChildOfClass("TextLabel")
+            if #items > 0 then
+                textLabel.Text = table.concat(items, ", ")
+            else
+                textLabel.Text = "No Item"
+            end
+
+            ItemLabels[plr].Enabled = true
+        end
+    end
+
+    -- ลบ ESP ของคนที่ออกเกม
+    for plr, gui in pairs(ItemLabels) do
+        if not Players:FindFirstChild(plr.Name) then
+            gui:Destroy()
+            ItemLabels[plr] = nil
+        end
+    end
+end)
